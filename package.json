@@ -1,0 +1,15 @@
+{
+  "name": "veil-privacy-studio",
+  "version": "1.0.0",
+  "description": "Zero-upload, 100% local privacy redactor, binary EXIF/GPS stripper, CSV scrubber, and SHA-256 audit studio.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/run_tests.mjs",
+    "build": "node scripts/bundle.mjs",
+    "serve": "python3 -m http.server 4173 --bind 127.0.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

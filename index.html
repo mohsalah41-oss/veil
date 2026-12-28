@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veil — Zero-Upload Privacy Redactor & Safe-Share Studio</title>
+  <meta name="description" content="Redact API keys, PII, IBANs, Qatar IDs, Emirates IDs, credit cards, and strip hidden GPS/EXIF metadata from photos 100% locally in your browser with zero uploads." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none';" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f5c52'/%3E%3Cpath d='M16 25s7-3.5 7-8.75V10l-7-2.75L9 10v6.25C9 21.5 16 25 16 25z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 16h7' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M8 12h8"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Veil</span>
+          <span class="brand-sub" data-i18n="brandSub">Zero-Upload Privacy Studio</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Workspace modes">
+        <button id="tab-btn-text" class="nav-tab active" role="tab" aria-selected="true" data-tab="text">
+          <span data-i18n="tabText">Text &amp; AI Scrubber</span>
+          <span id="tab-text-count" class="tab-count" style="display:none;">0</span>
+        </button>
+        <button id="tab-btn-image" class="nav-tab" role="tab" aria-selected="false" data-tab="image" data-i18n="tabImage">Image &amp; EXIF</button>
+        <button id="tab-btn-batch" class="nav-tab" role="tab" aria-selected="false" data-tab="batch" data-i18n="tabBatch">Batch &amp; CSV</button>
+        <button id="tab-btn-audit" class="nav-tab" role="tab" aria-selected="false" data-tab="audit" data-i18n="tabAudit">Audit &amp; Proof</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="local-indicator" title="Content-Security-Policy enforces connect-src 'none'">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="local-text" data-i18n="localBadge">Local only · 0 bytes sent</span>
+        </span>
+        <button id="lang-toggle" type="button" class="btn btn-sm" title="Switch language">عربي</button>
+        <button id="theme-toggle" type="button" class="btn btn-sm btn-icon" aria-label="Toggle theme"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <h1 class="sr-only">Veil — Zero-Upload Privacy Redactor and Safe-Share Studio</h1>
+
+    <!-- ==================== PANEL 1: TEXT & AI SCRUBBER ==================== -->
+    <section id="panel-text" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-text">
+      <div class="control-strip">
+        <div class="control-group">
+          <label for="preset-select" style="font-size:12px;color:var(--ink-muted);font-weight:500;" data-i18n="presetLabel">Preset</label>
+          <select id="preset-select" class="select" aria-label="Policy preset"></select>
+
+          <div class="segmented" role="group" aria-label="Redaction mode">
+            <button type="button" class="seg-btn active" data-mode="mask" data-i18n="modeMask">Tag Mask</button>
+            <button type="button" class="seg-btn" data-mode="partial" data-i18n="modePartial">Partial</button>
+            <button type="button" class="seg-btn" data-mode="block" data-i18n="modeBlock">Blackout</button>
+            <button type="button" class="seg-btn" data-mode="pseudonym" data-i18n="modePseudo">Pseudonym</button>
+            <button type="button" class="seg-btn" data-mode="hash" data-i18n="modeHash">Hash</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-secondary);cursor:pointer;">
+            <input id="toggle-private-ip" type="checkbox" style="accent-color:var(--accent);" />
+            <span data-i18n="privateIps">Private IPs</span>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-secondary);cursor:pointer;">
+            <input id="toggle-entropy" type="checkbox" style="accent-color:var(--accent);" />
+            <span data-i18n="entropyScan">High-Entropy Scan</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="category-chips" class="category-chips" style="margin-bottom:14px;"></div>
+
+      <div class="workbench">
+        <!-- Input Pane -->
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title">
+              <span data-i18n="inputHeading">Original Input</span>
+              <div class="segmented">
+                <button type="button" class="seg-btn" data-source-view="edit" data-i18n="editView">Edit</button>
+                <button type="button" class="seg-btn active" data-source-view="highlight" data-i18n="viewDiff">Highlight</button>
+              </div>
+            </div>
+            <div class="pane-actions">
+              <button id="sample-debug-btn" type="button" class="btn btn-sm" data-i18n="sampleDebug">AI Debug</button>
+              <button id="sample-invoice-btn" type="button" class="btn btn-sm" data-i18n="sampleInvoice">Invoice / IDs</button>
+              <button id="open-text-file-btn" type="button" class="btn btn-sm" data-i18n="uploadFile">File</button>
+              <input id="text-file-input" type="file" accept=".txt,.md,.log,.env,.json,.csv,.eml,.yaml,.yml,.xml,.js,.py,.ts" hidden />
+              <button id="clear-text-btn" type="button" class="btn btn-sm" data-i18n="clearBtn">Clear</button>
+            </div>
+          </div>
+
+          <textarea id="input-text" class="editor-area" spellcheck="false" style="display:none;" placeholder="Paste logs, contracts, emails, prompts, or .env snippets here..."></textarea>
+          <div id="highlight-view" class="highlight-view" tabindex="0" aria-label="Highlighted sensitive spans"></div>
+
+          <div class="pane-foot">
+            <span id="input-metrics" class="mono-metric">0 chars</span>
+            <span style="font-size:11.5px;" data-i18n="clickHint">Click any highlighted span to keep or redact it.</span>
+          </div>
+        </div>
+
+        <!-- Output Pane -->
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title" data-i18n="outputHeading">Clean Safe Output</div>
+            <div class="pane-actions">
+              <button id="copy-clean-btn" type="button" class="btn btn-sm btn-primary" data-i18n="copyClean">Copy Clean Text</button>
+              <button id="download-clean-btn" type="button" class="btn btn-sm" data-i18n="downloadClean">Download .txt</button>
+              <button id="download-map-btn" type="button" class="btn btn-sm" data-i18n="downloadMap">Export Map JSON</button>
+            </div>
+          </div>
+          <textarea id="output-text" class="editor-area" readonly spellcheck="false" aria-label="Redacted output"></textarea>
+          <div class="pane-foot">
+            <span id="output-metrics" class="mono-metric">0 redacted</span>
+            <span style="color:var(--ok);font-weight:500;" data-i18n="safeShareNote">Safe for AI, tickets, or sharing</span>
+          </div>
+        </div>
+
+        <!-- Findings Rail -->
+        <aside class="pane findings-pane" aria-label="Detected risks">
+          <div class="risk-header">
+            <div class="risk-top">
+              <div>
+                <div style="font-size:11.5px;color:var(--ink-muted);font-weight:500;" data-i18n="riskLabel">Leak Risk</div>
+                <div id="risk-badge-label" style="font-size:13px;font-weight:600;">Clean</div>
+              </div>
+              <div class="risk-score-val"><span id="risk-score-val">0</span><span style="font-size:12px;color:var(--ink-muted);font-weight:400;">/100</span></div>
+            </div>
+            <div class="risk-bar-track"><div id="risk-bar-fill" class="risk-bar-fill"></div></div>
+            <div id="risk-stats-row" class="risk-stats-row"></div>
+            <div style="display:flex;gap:6px;margin-top:9px;">
+              <button id="findings-all-on" type="button" class="btn btn-sm" style="flex:1;" data-i18n="allOn">Redact All</button>
+              <button id="findings-all-off" type="button" class="btn btn-sm" style="flex:1;" data-i18n="allOff">Keep All</button>
+            </div>
+          </div>
+          <div id="findings-list" class="findings-list"></div>
+        </aside>
+      </div>
+
+      <!-- Secondary Utilities: Re-hydrate & Custom Rules -->
+      <div class="secondary-grid">
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title" data-i18n="rehydrateTitle">Restore AI Reply Locally</div>
+            <div class="pane-actions">
+              <button id="rehydrate-demo-btn" type="button" class="btn btn-sm" data-i18n="rehydrateDemo">Load Demo Reply</button>
+              <button id="import-map-btn" type="button" class="btn btn-sm" data-i18n="loadDemoMap">Import Map JSON</button>
+              <input id="import-map-input" type="file" accept=".json" hidden />
+            </div>
+          </div>
+          <div class="panel-body">
+            <p style="margin:0;font-size:12px;color:var(--ink-muted);" data-i18n="rehydrateDesc">Paste an AI response containing [EMAIL_1] tags or pseudonyms to swap original values back on your device.</p>
+            <textarea id="rehydrate-input" class="mini-textarea" data-i18n-placeholder="rehydratePlaceholder" placeholder="Paste AI reply with placeholder tags here..."></textarea>
+            <div>
+              <button id="rehydrate-btn" type="button" class="btn btn-sm btn-primary" data-i18n="rehydrateBtn">Restore Originals</button>
+            </div>
+            <div id="rehydrate-output" class="restored-box" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title" data-i18n="customRulesTitle">Custom Words &amp; Regex</div>
+          </div>
+          <div class="panel-body">
+            <form id="custom-rule-form" class="field-row">
+              <input id="custom-term-input" type="text" class="input" style="flex:1;min-width:160px;" data-i18n-placeholder="customPlaceholder" placeholder="Name, codename, or regex…" />
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-secondary);cursor:pointer;">
+                <input id="custom-is-regex" type="checkbox" style="accent-color:var(--accent);" />
+                <span>Regex</span>
+              </label>
+              <button type="submit" class="btn btn-sm btn-primary" data-i18n="addRule">Add</button>
+            </form>
+            <div id="custom-rules-list" class="rule-pills"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 2: IMAGE & EXIF STUDIO ==================== -->
+    <section id="panel-image" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-image">
+      <div class="control-strip">
+        <div class="control-group">
+          <div class="segmented" role="group" aria-label="Image redaction tool">
+            <button type="button" class="seg-btn active" data-img-tool="pixelate" data-i18n="toolPixelate">Pixelate</button>
+            <button type="button" class="seg-btn" data-img-tool="blur" data-i18n="toolBlur">Blur</button>
+            <button type="button" class="seg-btn" data-img-tool="blackout" data-i18n="toolBlackout">Blackout</button>
+            <button type="button" class="seg-btn" data-img-tool="whiteout" data-i18n="toolWhiteout">Whiteout</button>
+          </div>
+          <button id="img-undo-btn" type="button" class="btn btn-sm" disabled data-i18n="undo">Undo</button>
+          <button id="img-redo-btn" type="button" class="btn btn-sm" disabled data-i18n="redo">Redo</button>
+          <button id="img-clear-boxes" type="button" class="btn btn-sm" disabled data-i18n="clearBoxes">Clear Boxes</button>
+          <button id="img-compare-btn" type="button" class="btn btn-sm" disabled data-i18n="compareHold">Hold: Original</button>
+        </div>
+
+        <div class="control-group">
+          <select id="img-export-format" class="select" aria-label="Export image format">
+            <option value="image/png">PNG (Lossless)</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/webp">WebP</option>
+          </select>
+          <input id="img-quality" type="range" min="60" max="100" value="92" style="width:76px;accent-color:var(--accent);" title="JPEG/WebP quality" aria-label="Export quality" />
+          <button id="img-upload-inline" type="button" class="btn btn-sm" data-i18n="imgUpload">Choose Image</button>
+          <button id="img-export-btn" type="button" class="btn btn-sm btn-primary" disabled data-i18n="exportImg">Export Clean Image</button>
+        </div>
+      </div>
+
+      <div class="image-layout">
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title">Visual Redaction Canvas</div>
+            <div class="mono-metric" style="font-size:12px;color:var(--ink-muted);"><span id="img-box-count">0</span> box(es)</div>
+          </div>
+          <div id="canvas-stage" class="canvas-stage">
+            <canvas id="redaction-canvas" aria-label="Interactive image redaction canvas"></canvas>
+            <div id="img-drop-prompt" class="drop-prompt">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <h2 data-i18n="imgDropTitle">Drop PNG, JPEG, or WebP to redact &amp; strip metadata</h2>
+              <p data-i18n="imgDropSub">Or load the synthetic demo receipt with embedded GPS &amp; camera EXIF bytes.</p>
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                <button id="img-load-demo" type="button" class="btn btn-primary" data-i18n="imgLoadDemo">Load Demo Image (with EXIF)</button>
+                <button id="img-upload-btn" type="button" class="btn" data-i18n="imgUpload">Choose Image</button>
+              </div>
+              <input id="img-file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            </div>
+          </div>
+        </div>
+
+        <aside class="pane">
+          <div class="pane-head">
+            <div class="pane-title" data-i18n="metadataHeading">Embedded Metadata Audit</div>
+          </div>
+          <div class="panel-body">
+            <div id="meta-status"></div>
+            <div id="meta-list"></div>
+            <p style="margin:4px 0 0;font-size:11.5px;color:var(--ink-muted);border-top:1px solid var(--border);padding-top:10px;" data-i18n="metaStripNote">
+              Exporting re-encodes raw pixels to strip 100% of GPS, camera serials, thumbnails, and comments.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 3: BATCH & CSV STUDIO ==================== -->
+    <section id="panel-batch" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-batch">
+      <div id="batch-dropzone" class="dropzone">
+        <div style="font-size:15px;font-weight:600;margin-bottom:4px;" data-i18n="batchDropTitle">Drop multiple files (.txt, .md, .csv, .json, .log, .env)</div>
+        <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:14px;">Files stay strictly in memory (up to 5 MB each). Zero uploads.</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button id="batch-upload-btn" type="button" class="btn btn-primary" data-i18n="batchUpload">Add Files</button>
+          <button id="batch-load-demo" type="button" class="btn" data-i18n="batchLoadDemo">Load Sample CSV</button>
+          <button id="batch-export-md" type="button" class="btn" disabled data-i18n="batchDownloadAll">Export Audit Markdown</button>
+        </div>
+        <input id="batch-file-input" type="file" multiple accept=".txt,.md,.csv,.json,.log,.env,.yaml,.yml,.xml,.eml,.js,.ts,.py" hidden />
+      </div>
+
+      <div class="pane" style="margin-bottom:14px;">
+        <div class="pane-head">
+          <div class="pane-title">Batch Leak Audit</div>
+        </div>
+        <div class="panel-body" id="batch-results"></div>
+      </div>
+
+      <div id="csv-panel" class="pane" style="display:none;">
+        <div class="pane-head">
+          <div class="pane-title" data-i18n="csvTitle">Structured Table Scrubber (CSV)</div>
+          <button id="csv-download-btn" type="button" class="btn btn-sm btn-primary" data-i18n="csvDownload">Download Clean CSV</button>
+        </div>
+        <div class="panel-body">
+          <div id="csv-col-controls" class="csv-col-controls"></div>
+          <div id="csv-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 4: AUDIT & PROOF ==================== -->
+    <section id="panel-audit" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-audit">
+      <div class="audit-grid">
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title" data-i18n="auditHeading">Cryptographic Verification Proof</div>
+            <div class="pane-actions">
+              <button id="cert-json-btn" type="button" class="btn btn-sm btn-primary" data-i18n="certDownloadJson">Download Certificate JSON</button>
+              <button id="cert-print-btn" type="button" class="btn btn-sm" data-i18n="certPrint">Printable Report</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <p style="margin:0;font-size:12.5px;color:var(--ink-secondary);" data-i18n="auditDesc">
+              SHA-256 fingerprints computed locally with Web Crypto API prove what changed without sending a single byte over the network.
+            </p>
+            <div class="summary-kpis">
+              <div class="kpi-box"><div class="kpi-label">Redacted Items</div><div id="kpi-redacted" class="kpi-val">0</div></div>
+              <div class="kpi-box"><div class="kpi-label">Input Size</div><div id="kpi-bytes" class="kpi-val">0 B</div></div>
+              <div class="kpi-box"><div class="kpi-label">Image Tags</div><div id="kpi-img-tags" class="kpi-val">—</div></div>
+              <div class="kpi-box"><div class="kpi-label">Batch Audited</div><div id="kpi-batch" class="kpi-val">0</div></div>
+            </div>
+            <div class="hash-box">
+              <div class="hash-label" data-i18n="origHash">Original SHA-256</div>
+              <div id="audit-orig-hash" class="hash-value">—</div>
+            </div>
+            <div class="hash-box">
+              <div class="hash-label" data-i18n="cleanHash">Scrubbed SHA-256</div>
+              <div id="audit-clean-hash" class="hash-value">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title" data-i18n="privacyVaultTitle">Local Storage &amp; Reset</div>
+          </div>
+          <div class="panel-body">
+            <div class="verified-banner">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>CSP Locked: <code>connect-src 'none'</code> — browser physically blocks outbound uploads.</span>
+            </div>
+            <p style="margin:0;font-size:12.5px;color:var(--ink-muted);" data-i18n="privacyVaultDesc">
+              Preferences and custom rules stay exclusively inside this browser tab/storage. Never transmitted.
+            </p>
+            <div>
+              <button id="wipe-local-btn" type="button" class="btn btn-danger" data-i18n="wipeData">Wipe All Local Data</button>
+            </div>
+            <pre id="audit-json-preview" style="margin:6px 0 0;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-elevated);font-family:var(--font-mono);font-size:11px;overflow:auto;max-height:240px;"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>Veil — Zero-Upload Privacy Studio · Open Source (MIT)</span>
+    <span>Runs 100% locally in your browser · EN / العربية RTL · Web Crypto SHA-256</span>
+  </footer>
+
+  <!-- Modal for JWT inspection -->
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="pane-head">
+        <div id="modal-title" class="pane-title">Inspector</div>
+        <button id="modal-close" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <div class="panel-body">
+        <pre id="modal-pre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/ui/app.js"></script>
+</body>
+</html>
